@@ -54,29 +54,36 @@ function drawVillageEntry_(context, sheet, entry) {
   section_(sheet, 98, 'Village participation');
   drawVillageTable_(sheet, 100, villages);
   const weeklyRow = Math.max(111, 103 + villages.length);
-  const swipes = villageWeeks_(entry, 46, context.sources.timezone);
-  const unique = villageWeeks_(entry, 52, context.sources.timezone);
-  const swipeHeaders = (entry[0] || []).slice(45, 50).map(String);
-  const uniqueHeaders = (entry[0] || []).slice(51, 56).map(String);
+  const layout = context.sources.village;
+  const swipes = villageWeeks_(entry, layout.swipes.weekColumn, layout.names.length,
+    context.sources.timezone);
+  const unique = villageWeeks_(entry, layout.unique.weekColumn, layout.names.length,
+    context.sources.timezone);
+  const swipeHeaders = (entry[0] || []).slice(layout.swipes.weekColumn - 1,
+    layout.swipes.totalColumn).map(String);
+  const uniqueHeaders = (entry[0] || []).slice(layout.unique.weekColumn - 1,
+    layout.unique.totalColumn).map(String);
 
   section_(sheet, weeklyRow, 'Weekly village swipes');
   addDashboardChart_(context, sheet, 'entry_village_weekly_swipes',
-    swipeHeaders.slice(0, 4), swipes.map(function (row) { return row.slice(0, 4); }),
+    swipeHeaders.slice(0, -1), swipes.map(function (row) { return row.slice(0, -1); }),
     Charts.ChartType.COLUMN, 'Swipes by village each week', weeklyRow + 2, 1,
     {isStacked: true, vAxis: {minValue: 0, title: 'Swipes'}});
   addDashboardChart_(context, sheet, 'entry_village_weekly_swipes_total',
-    [swipeHeaders[0], swipeHeaders[4]], swipes.map(function (row) { return [row[0], row[4]]; }),
+    [swipeHeaders[0], swipeHeaders[swipeHeaders.length - 1]],
+    swipes.map(function (row) { return [row[0], row[row.length - 1]]; }),
     Charts.ChartType.LINE, 'Total swipes each week', weeklyRow + 2, 7,
     {vAxis: {minValue: 0, title: 'Swipes'}});
 
   const uniqueRow = weeklyRow + 20;
   section_(sheet, uniqueRow, 'Weekly unique village members');
   addDashboardChart_(context, sheet, 'entry_village_weekly_unique',
-    uniqueHeaders.slice(0, 4), unique.map(function (row) { return row.slice(0, 4); }),
+    uniqueHeaders.slice(0, -1), unique.map(function (row) { return row.slice(0, -1); }),
     Charts.ChartType.COLUMN, 'Unique members by village each week', uniqueRow + 2, 1,
     {isStacked: true, vAxis: {minValue: 0, title: 'Unique members'}});
   addDashboardChart_(context, sheet, 'entry_village_weekly_unique_total',
-    [uniqueHeaders[0], uniqueHeaders[4]], unique.map(function (row) { return [row[0], row[4]]; }),
+    [uniqueHeaders[0], uniqueHeaders[uniqueHeaders.length - 1]],
+    unique.map(function (row) { return [row[0], row[row.length - 1]]; }),
     Charts.ChartType.LINE, 'Total unique members each week', uniqueRow + 2, 7,
     {vAxis: {minValue: 0, title: 'Unique members'}});
 }
@@ -115,9 +122,12 @@ function villagePercent_(value, swiped, members) {
   return members ? swiped / members : 0;
 }
 
-function villageWeeks_(entry, startColumn, timezone) {
-  return series_(entry, 2, startColumn,
-    [startColumn + 1, startColumn + 2, startColumn + 3, startColumn + 4],
+function villageWeeks_(entry, startColumn, villageCount, timezone) {
+  const valueColumns = [];
+  for (let column = startColumn + 1; column <= startColumn + villageCount + 1; column++) {
+    valueColumns.push(column);
+  }
+  return series_(entry, 2, startColumn, valueColumns,
     function (value) {
       if (value instanceof Date) return Utilities.formatDate(value, timezone, 'yyyy-MM-dd');
       return String(value).trim().replace(/^(\d{4}-\d{2}-\d{2})\s+to\s+.*/, '$1');

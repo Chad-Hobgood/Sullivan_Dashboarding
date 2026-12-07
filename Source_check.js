@@ -11,21 +11,36 @@ function loadDashboardSources_(spreadsheet) {
   const print = printSheet.getDataRange().getValues();
   requireHeaders_(entry, {1: 'Hour of Day', 6: 'User Metric', 34: 'Month', 38: 'Equipment'}, names.entrySource);
   requireHeaders_(entry, {41: 'Village', 42: 'Swiped In', 43: 'Total Members',
-    44: 'Swiped In %', 46: 'Week', 50: 'Total Swipes', 52: 'Week',
-    56: 'Total Unique Members'}, names.entrySource);
-  for (let column = 47; column <= 49; column++) {
-    const swipesVillage = String((entry[0] || [])[column - 1] || '').trim();
-    const uniqueVillage = String((entry[0] || [])[column + 5] || '').trim();
-    if (!swipesVillage || swipesVillage !== uniqueVillage) {
-      throw new Error(names.entrySource + '!' + columnLetter_(column) + '1 and ' +
-        columnLetter_(column + 6) + '1 must name the same village.');
-    }
-  }
+    44: 'Swiped In %'}, names.entrySource);
+  const village = entryVillageLayout_(entry, names.entrySource);
   requireHeaders_(print, {1: 'Assistant Name', 7: 'Printer Name', 22: 'Project Type', 27: 'Month', 43: 'Completed Print Duration by Printer'}, names.printSource, {43: 16});
   if (entry.length < 2 || print.length < 2) {
     throw new Error('Source sheets contain headers but no data. Dashboard was left intact.');
   }
-  return {entry: entry, print: print, timezone: spreadsheet.getSpreadsheetTimeZone()};
+  return {entry: entry, print: print, village: village,
+    timezone: spreadsheet.getSpreadsheetTimeZone()};
+}
+
+/** Weekly blocks follow the village names in the participation table. */
+function entryVillageLayout_(entry, sheetName) {
+  const names = sourceBlock_(entry, 2, [41]).map(function (row) {
+    return String(row[0]).trim();
+  });
+  if (!names.length) throw new Error(sheetName + '!AO2: expected at least one village.');
+  const swipes = villageWeeklyLayout_(entry, sheetName, 46, names, 'Total Swipes');
+  const unique = villageWeeklyLayout_(entry, sheetName, swipes.totalColumn + 2,
+    names, 'Total Unique Members');
+  return {names: names, swipes: swipes, unique: unique};
+}
+
+function villageWeeklyLayout_(entry, sheetName, weekColumn, names, totalLabel) {
+  const totalColumn = weekColumn + names.length + 1;
+  const expected = {};
+  expected[weekColumn] = 'Week';
+  names.forEach(function (name, index) { expected[weekColumn + index + 1] = name; });
+  expected[totalColumn] = totalLabel;
+  requireHeaders_(entry, expected, sheetName);
+  return {weekColumn: weekColumn, totalColumn: totalColumn};
 }
 
 function requireHeaders_(rows, expected, sheetName, headerRows) {

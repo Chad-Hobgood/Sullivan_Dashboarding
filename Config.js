@@ -16,6 +16,7 @@ const DASHBOARD_CONFIG = Object.freeze({
     teal: '#008C89',
     mint: '#70C3B5',
     orange: '#E79A3B',
+    purple: '#6B5FA6',
     pale: '#F2F6FA',
     text: '#243246',
     muted: '#67798C',

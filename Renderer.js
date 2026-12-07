@@ -86,7 +86,7 @@ function styleDashboardChart_(builder, chartType, headers, title, options) {
     .setOption('title', title).setOption('width', 600).setOption('height', 310)
     .setOption('backgroundColor', colors.white)
     .setOption('titleTextStyle', {color: colors.navy, fontSize: 14, bold: true})
-    .setOption('colors', [colors.teal, colors.blue, colors.orange, colors.mint])
+    .setOption('colors', [colors.teal, colors.blue, colors.orange, colors.mint, colors.purple])
     .setOption('legend', {position: headers.length > 2 || chartType === Charts.ChartType.PIE ? 'bottom' : 'none',
       textStyle: {fontSize: 10}});
   Object.keys(options || {}).forEach(function (name) {
